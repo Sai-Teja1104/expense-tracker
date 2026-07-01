@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import ExpenseForm from "./components/ExpenseForm";
 import ExpenseList from "./components/ExpenseList";
 import Summary from "./components/Summary";
-import AuthForm from "./components/AuthForm";
 import {
   fetchExpenses,
   createExpense,
@@ -12,26 +11,15 @@ import {
 import "./App.css";
 
 export default function App() {
-  const [user, setUser] = useState(null);
   const [expenses, setExpenses] = useState([]);
   const [editingExpense, setEditingExpense] = useState(null);
   const [filterCategory, setFilterCategory] = useState("All");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Restore session on page load
   useEffect(() => {
-    const savedUser = sessionStorage.getItem("user");
-    const savedToken = sessionStorage.getItem("token");
-    if (savedUser && savedToken) {
-      setUser(JSON.parse(savedUser));
-    }
+    loadExpenses();
   }, []);
-
-  // Fetch expenses when user logs in
-  useEffect(() => {
-    if (user) loadExpenses();
-  }, [user]);
 
   async function loadExpenses() {
     try {
@@ -43,15 +31,6 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }
-
-  function handleLogout() {
-    sessionStorage.removeItem("token");
-    sessionStorage.removeItem("user");
-    setUser(null);
-    setExpenses([]);
-    setEditingExpense(null);
-    setError("");
   }
 
   async function handleAdd(formData) {
@@ -82,15 +61,12 @@ export default function App() {
     }
   }
 
-  // Show auth screen if not logged in
-  if (!user) {
-    return <AuthForm onAuth={setUser} />;
-  }
-
   const categories = ["All", "Food", "Transport", "Shopping", "Entertainment", "Health", "Bills", "Other"];
-  const filtered = filterCategory === "All"
-    ? expenses
-    : expenses.filter((e) => e.category === filterCategory);
+
+  const filtered =
+    filterCategory === "All"
+      ? expenses
+      : expenses.filter((e) => e.category === filterCategory);
 
   return (
     <div className="app">
@@ -99,12 +75,6 @@ export default function App() {
           <div className="logo">
             <span className="logo-icon">₹</span>
             <span className="logo-text">ExpenseTracker</span>
-          </div>
-          <div className="header-right">
-            <span className="header-user">👋 {user.name}</span>
-            <button className="logout-btn" onClick={handleLogout}>
-              Sign Out
-            </button>
           </div>
         </div>
       </header>
@@ -127,7 +97,8 @@ export default function App() {
             <ExpenseForm
               onSubmit={editingExpense
                 ? (data) => handleUpdate(editingExpense._id, data)
-                : handleAdd}
+                : handleAdd
+              }
               initialData={editingExpense}
               onCancel={() => setEditingExpense(null)}
             />

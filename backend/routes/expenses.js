@@ -1,16 +1,12 @@
 import express from "express";
 import Expense from "../models/Expense.js";
-import authMiddleware from "../middleware/auth.js";
 
 const router = express.Router();
 
-// All expense routes are protected
-router.use(authMiddleware);
-
-// GET all expenses for logged-in user
+// GET all expenses
 router.get("/", async (req, res) => {
   try {
-    const expenses = await Expense.find({ user: req.userId }).sort({ date: -1 });
+    const expenses = await Expense.find().sort({ date: -1 });
     res.json(expenses);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -21,14 +17,7 @@ router.get("/", async (req, res) => {
 router.post("/", async (req, res) => {
   const { title, amount, category, date, note } = req.body;
   try {
-    const newExpense = new Expense({
-      user: req.userId,
-      title,
-      amount,
-      category,
-      date,
-      note,
-    });
+    const newExpense = new Expense({ title, amount, category, date, note });
     const saved = await newExpense.save();
     res.status(201).json(saved);
   } catch (err) {
@@ -36,13 +25,9 @@ router.post("/", async (req, res) => {
   }
 });
 
-// PUT update an expense (only if it belongs to user)
+// PUT update an expense
 router.put("/:id", async (req, res) => {
   try {
-    const expense = await Expense.findOne({ _id: req.params.id, user: req.userId });
-    if (!expense)
-      return res.status(404).json({ message: "Expense not found" });
-
     const updated = await Expense.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
     });
@@ -52,13 +37,9 @@ router.put("/:id", async (req, res) => {
   }
 });
 
-// DELETE an expense (only if it belongs to user)
+// DELETE an expense
 router.delete("/:id", async (req, res) => {
   try {
-    const expense = await Expense.findOne({ _id: req.params.id, user: req.userId });
-    if (!expense)
-      return res.status(404).json({ message: "Expense not found" });
-
     await Expense.findByIdAndDelete(req.params.id);
     res.json({ message: "Expense deleted" });
   } catch (err) {
